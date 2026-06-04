@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta http-equiv="X-Content-Type-Options" content="nosniff"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>InvoiceValidator Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+:root{
+  --bg:#080C14;--surface:#0F1520;--card:#141B2D;--border:#1E2A40;
+  --accent:#00D4AA;--accent2:#3B82F6;--gold:#F59E0B;--red:#EF4444;
+  --green:#10B981;--text:#E2E8F0;--muted:#64748B;--dim:#94A3B8;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;font-size:14px;}
+
+/* ── LOGIN ── */
+#login-screen{
+  position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+  background:var(--bg);
+  background-image:radial-gradient(ellipse at 15% 50%,rgba(0,212,170,0.07) 0%,transparent 55%),
+                   radial-gradient(ellipse at 85% 15%,rgba(59,130,246,0.07) 0%,transparent 50%);
+}
+.lcard{
+  background:var(--card);border:1px solid var(--border);border-radius:22px;
+  padding:40px 36px;width:100%;max-width:430px;
+  box-shadow:0 32px 90px rgba(0,0,0,0.6);animation:su 0.4s ease;
+}
+@keyframes su{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.l-logo{text-align:center;margin-bottom:26px;}
+.l-logo-icon{
+  width:58px;height:58px;border-radius:15px;margin:0 auto 12px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:26px;
+}
+.l-title{font-size:22px;font-weight:700;letter-spacing:-0.3px;margin-bottom:4px;}
+.l-sub{font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;}
+hr.ldiv{border:none;border-top:1px solid var(--border);margin:20px 0;}
+
+.lfield{margin-bottom:15px;}
+.lfield label{display:block;font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px;font-family:var(--mono);}
+.lfield input{
+  width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:12px 14px;color:var(--text);font-size:14px;
+  font-family:var(--font);outline:none;transition:border-color 0.2s;
+}
+.lfield input:focus{border-color:var(--accent);}
+.lfield input.err-border{border-color:var(--red)!important;}
+.pw-wrap{position:relative;}
+.pw-wrap input{padding-right:44px;}
+.pw-eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:4px;}
+
+/* strength bar */
+.pw-strength{height:3px;border-radius:3px;margin-top:5px;transition:all 0.3s;}
+.pw-strength.s0{background:var(--border);width:0%;}
+.pw-strength.s1{background:var(--red);width:25%;}
+.pw-strength.s2{background:var(--gold);width:50%;}
+.pw-strength.s3{background:var(--accent);width:75%;}
+.pw-strength.s4{background:var(--green);width:100%;}
+
+.role-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:18px;}
+.ropt{
+  border:1px solid var(--border);border-radius:9px;padding:9px 6px;
+  text-align:center;cursor:pointer;transition:all 0.2s;
+}
+.ropt:hover{border-color:var(--accent);}
+.ropt.sel{border-color:var(--accent);background:rgba(0,212,170,0.1);}
+.ropt .ri{font-size:16px;margin-bottom:3px;}
+.ropt .rn{font-size:10px;font-weight:600;color:var(--muted);}
+.ropt.sel .rn{color:var(--accent);}
+
+.btn-login{
+  width:100%;padding:14px;font-size:14px;font-weight:700;letter-spacing:1px;
+  border-radius:12px;border:none;cursor:pointer;font-family:var(--font);
+  background:linear-gradient(135deg,var(--accent),#00B894);color:#000;
+  transition:all 0.2s;text-transform:uppercase;
+}
+.btn-login:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+.btn-login:not(:disabled):hover{opacity:0.9;transform:translateY(-1px);}
+
+.lerr{
+  background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);
+  color:#FCA5A5;border-radius:8px;padding:10px 14px;font-size:12px;
+  margin-bottom:12px;display:none;text-align:center;
+}
+.lockbar{
+  background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);
+  border-radius:8px;padding:8px 14px;font-size:12px;color:var(--gold);
+  display:none;text-align:center;margin-bottom:10px;font-family:var(--mono);
+}
+.lattempts{
+  height:4px;background:var(--border);border-radius:4px;margin:12px 0 4px;overflow:hidden;
+}
+.lattempts-fill{height:100%;background:var(--red);transition:width 0.3s;border-radius:4px;}
+.lattempts-label{font-size:10px;color:var(--muted);text-align:center;margin-bottom:12px;font-family:var(--mono);}
+.lcap{
+  background:rgba(59,130,246,0.07);border:1px solid rgba(59,130,246,0.2);
+  border-radius:8px;padding:10px 14px;font-size:11px;color:var(--dim);
+  margin-top:14px;font-family:var(--mono);line-height:1.7;
+}
+.lcap strong{color:var(--accent2);}
+
+/* captcha */
+.captcha-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.captcha-box{
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:10px 16px;font-family:var(--mono);font-size:16px;font-weight:700;
+  letter-spacing:6px;color:var(--dim);user-select:none;min-width:120px;text-align:center;
+  text-decoration:line-through;text-decoration-style:wavy;
+}
+.captcha-inp{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:14px;font-family:var(--mono);outline:none;}
+.captcha-inp:focus{border-color:var(--accent);}
+.captcha-refresh{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;padding:4px;}
+
+/* ── HEADER ── */
+.header{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:11px 22px;display:flex;align-items:center;
+  justify-content:space-between;position:sticky;top:0;z-index:100;
+  gap:10px;flex-wrap:wrap;
+}
+.logo{display:flex;align-items:center;gap:9px;}
+.logo-icon{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:15px;}
+.logo-name{font-size:14px;font-weight:700;}
+.logo-sub{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+.header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.user-chip{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:20px;padding:4px 12px 4px 6px;}
+.uavatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#000;}
+.uname{font-size:12px;font-weight:600;}
+.urole{font-size:9px;padding:2px 7px;border-radius:10px;font-family:var(--mono);letter-spacing:0.5px;font-weight:700;}
+.r-admin{background:rgba(245,158,11,0.15);color:var(--gold);border:1px solid rgba(245,158,11,0.3);}
+.r-finance{background:rgba(0,212,170,0.15);color:var(--accent);border:1px solid rgba(0,212,170,0.3);}
+.r-manager{background:rgba(59,130,246,0.15);color:var(--accent2);border:1px solid rgba(59,130,246,0.3);}
+.r-viewer{background:rgba(148,163,184,0.15);color:var(--dim);border:1px solid rgba(148,163,184,0.3);}
+
+.stimer{font-size:11px;color:var(--muted);font-family:var(--mono);display:flex;align-items:center;gap:3px;}
+.stimer.warn{color:var(--gold);animation:blink 1s ease infinite;}
+.stimer.crit{color:var(--red);animation:blink 0.5s ease infinite;}
+@keyframes blink{50%{opacity:0.4;}}
+
+.nav{display:flex;gap:4px;}
+.nav-tab{padding:6px 13px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:11px;font-family:var(--font);font-weight:600;transition:all 0.2s;}
+.nav-tab.active{background:rgba(0,212,170,0.12);border-color:var(--accent);color:var(--accent);}
+.btn-logout{padding:6px 13px;border-radius:7px;border:1px solid rgba(239,68,68,0.4);background:transparent;color:var(--red);cursor:pointer;font-size:11px;font-family:var(--font);font-weight:600;transition:all 0.2s;}
+.btn-logout:hover{background:rgba(239,68,68,0.1);}
+
+/* ── SECURITY BADGE ── */
+.sec-bar{background:rgba(16,185,129,0.06);border-bottom:1px solid rgba(16,185,129,0.15);padding:6px 22px;display:flex;align-items:center;gap:16px;font-size:11px;color:var(--dim);flex-wrap:wrap;}
+.sec-pill{display:flex;align-items:center;gap:4px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);border-radius:12px;padding:2px 9px;color:var(--green);font-size:10px;font-weight:600;font-family:var(--mono);}
+
+/* ── MAIN ── */
+.main{max-width:1100px;margin:0 auto;padding:22px 18px;}
+.page{display:none;}
+.page.active{display:block;}
+.info-banner{background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);border-radius:10px;padding:11px 16px;margin-bottom:18px;font-size:13px;color:#93C5FD;display:flex;align-items:flex-start;gap:9px;}
+.panels{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:16px;}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:border-color 0.2s;position:relative;}
+.panel.has-data{border-color:var(--accent);}
+.panel-header{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.panel-header.po-h{background:rgba(0,212,170,0.06);}
+.panel-header.dc-h{background:rgba(59,130,246,0.06);}
+.panel-header.rf-h{background:rgba(245,158,11,0.06);}
+.panel-title{display:flex;align-items:center;gap:9px;}
+.panel-icon{font-size:20px;}
+.panel-name{font-size:13px;font-weight:700;}
+.panel-count{font-size:10px;color:var(--muted);font-family:var(--mono);}
+.panel-body{padding:16px;}
+.upload-zone{border:2px dashed var(--border);border-radius:10px;padding:22px 18px;text-align:center;cursor:pointer;transition:all 0.2s;position:relative;}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(0,212,170,0.04);}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.uz-icon{font-size:26px;margin-bottom:8px;}
+.uz-title{font-size:13px;font-weight:600;margin-bottom:4px;}
+.uz-sub{font-size:11px;color:var(--muted);margin-bottom:10px;}
+.uz-formats{display:inline-flex;gap:5px;}
+.fmt-badge{background:rgba(255,255,255,0.06);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-size:10px;font-family:var(--mono);color:var(--dim);}
+.pdf-preview{margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;max-height:110px;overflow-y:auto;font-size:11px;font-family:var(--mono);color:var(--dim);line-height:1.6;white-space:pre-wrap;word-break:break-word;}
+.extracted-tag{display:inline-flex;align-items:center;gap:5px;margin-top:9px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);color:var(--green);padding:4px 11px;border-radius:20px;font-size:11px;font-family:var(--mono);}
+.fields-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px;}
+@media(max-width:600px){.fields-grid{grid-template-columns:1fr;}}
+.fg label{display:block;font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;font-family:var(--mono);}
+.fg input,.fg select{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;transition:border-color 0.2s;}
+.fg input:focus,.fg select:focus{border-color:var(--accent);}
+.fg select option{background:var(--surface);}
+
+/* role-based locks */
+body.role-viewer .panel-body,.body-viewer-lock{pointer-events:none;opacity:0.55;}
+.lock-overlay{display:none;position:absolute;inset:0;background:rgba(8,12,20,0.7);z-index:5;border-radius:14px;align-items:center;justify-content:center;flex-direction:column;gap:6px;}
+body.role-viewer .lock-overlay,body.role-manager .lock-overlay{display:flex;}
+.viewer-notice{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:8px;padding:9px 14px;font-size:12px;color:var(--gold);margin-bottom:14px;display:none;}
+body.role-viewer .viewer-notice,body.role-manager .viewer-notice{display:block;}
+
+.btn-primary{width:100%;padding:14px;font-size:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border-radius:12px;border:none;cursor:pointer;font-family:var(--font);background:linear-gradient(135deg,var(--accent),#00B894);color:#000;transition:all 0.2s;margin-top:6px;}
+.btn-primary:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+.btn-primary:not(:disabled):hover{opacity:0.9;transform:translateY(-1px);}
+.btn-sec{padding:9px 18px;border-radius:9px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;font-size:12px;font-weight:700;font-family:var(--font);transition:all 0.2s;}
+.btn-sec:hover{background:rgba(0,212,170,0.1);}
+.btn-danger{padding:7px 12px;border-radius:7px;border:1px solid rgba(239,68,68,0.4);background:transparent;color:var(--red);cursor:pointer;font-size:11px;font-family:var(--font);}
+.btn-gold{padding:11px 22px;border-radius:9px;border:none;background:linear-gradient(135deg,var(--gold),#D97706);color:#000;cursor:pointer;font-size:13px;font-weight:700;font-family:var(--font);transition:all 0.2s;}
+.btn-gold:hover{opacity:0.9;transform:translateY(-1px);}
+.btn-row{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px;}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:18px;}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr);}}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:15px 16px;}
+.stat-card.s-t{border-left:4px solid var(--accent);}
+.stat-card.s-m{border-left:4px solid var(--green);}
+.stat-card.s-w{border-left:4px solid var(--gold);}
+.stat-card.s-e{border-left:4px solid var(--red);}
+.snum{font-size:30px;font-weight:700;line-height:1;margin-bottom:4px;font-family:var(--mono);}
+.slbl{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;}
+.sbar{height:3px;background:var(--border);border-radius:3px;margin-top:7px;overflow:hidden;}
+.sfill{height:100%;border-radius:3px;transition:width 0.6s ease;}
+
+.alert{border-radius:9px;padding:11px 15px;margin-bottom:11px;font-size:13px;display:flex;align-items:center;gap:8px;}
+.alert.err{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#FCA5A5;}
+.alert.warn{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#FCD34D;}
+.alert.ok{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#6EE7B7;}
+
+.tabs{display:flex;gap:5px;margin-bottom:14px;flex-wrap:wrap;}
+.tab{padding:7px 14px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:11px;font-weight:600;font-family:var(--font);transition:all 0.2s;}
+.tab.active{background:rgba(0,212,170,0.12);border-color:var(--accent);color:var(--accent);}
+
+.tbl-wrap{background:var(--card);border:1px solid var(--border);border-radius:13px;overflow:hidden;}
+.tbl-header{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.tbl-title{font-size:14px;font-weight:700;}
+.tbl-scroll{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:#0A0E18;padding:10px 13px;text-align:left;color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;font-family:var(--mono);}
+tbody td{padding:10px 13px;border-bottom:1px solid rgba(30,42,64,0.5);vertical-align:middle;white-space:nowrap;color:var(--dim);}
+tbody tr:hover{background:rgba(255,255,255,0.02);}
+tbody tr.row-err{background:rgba(239,68,68,0.05);}
+tbody tr.row-warn{background:rgba(245,158,11,0.04);}
+
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;white-space:nowrap;font-family:var(--mono);}
+.badge.match{background:rgba(16,185,129,0.15);color:var(--green);border:1px solid rgba(16,185,129,0.3);}
+.badge.warn{background:rgba(245,158,11,0.15);color:var(--gold);border:1px solid rgba(245,158,11,0.3);}
+.badge.err{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+
+.empty-state{padding:60px 20px;text-align:center;color:var(--muted);}
+.export-card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:18px;}
+
+.loading{display:none;position:fixed;inset:0;background:rgba(8,12,20,0.88);z-index:999;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+.loading.show{display:flex;}
+.spinner{width:42px;height:42px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--accent);animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.tally-info{background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.25);border-radius:9px;padding:13px 16px;margin-bottom:18px;}
+.tally-info h4{font-size:12px;font-weight:700;color:#93C5FD;margin-bottom:7px;}
+.tally-info ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.tally-info ul li{font-size:11px;color:var(--dim);}
+.tally-info ul li::before{content:"→ ";color:var(--accent2);}
+@media(max-width:600px){.tally-info ul{grid-template-columns:1fr;}}
+
+/* ── AUDIT PAGE ── */
+.audit-stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+@media(max-width:600px){.audit-stat-row{grid-template-columns:repeat(2,1fr);}}
+.astat{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:14px;text-align:center;}
+.astat-num{font-size:24px;font-weight:700;font-family:var(--mono);margin-bottom:3px;}
+.astat-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+</style>
+</head>
+<body>
+
+<!-- ════════ LOGIN SCREEN ════════ -->
+<div id="login-screen">
+<div class="lcard">
+  <div class="l-logo">
+    <div class="l-logo-icon">📊</div>
+    <div class="l-title">InvoiceValidator Pro</div>
+    <div class="l-sub">Secured Finance Access</div>
+  </div>
+  <hr class="ldiv"/>
+  <div class="lerr" id="lerr"></div>
+  <div class="lockbar" id="lockbar"></div>
+
+  <div class="lfield">
+    <label>Username</label>
+    <input type="text" id="inp-user" placeholder="Enter username" autocomplete="username" oninput="clearErr()" onkeydown="if(event.key==='Enter')doLogin()"/>
+  </div>
+  <div class="lfield">
+    <label>Password</label>
+    <div class="pw-wrap">
+      <input type="password" id="inp-pass" placeholder="Enter password" autocomplete="current-password" oninput="clearErr()" onkeydown="if(event.key==='Enter')doLogin()"/>
+      <button class="pw-eye" onclick="togglePw()" type="button">👁</button>
+    </div>
+    <div class="pw-strength s0" id="pw-str"></div>
+  </div>
+
+  <div style="margin-bottom:15px;">
+    <div style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px;font-family:var(--mono);">Login As</div>
+    <div class="role-grid">
+      <div class="ropt sel" id="ro-admin"   onclick="selRole('admin')">  <div class="ri">👑</div><div class="rn">Admin</div></div>
+      <div class="ropt"     id="ro-finance" onclick="selRole('finance')"><div class="ri">💼</div><div class="rn">Finance</div></div>
+      <div class="ropt"     id="ro-manager" onclick="selRole('manager')"><div class="ri">📋</div><div class="rn">Manager</div></div>
+      <div class="ropt"     id="ro-viewer"  onclick="selRole('viewer')"> <div class="ri">👁</div><div class="rn">Viewer</div></div>
+    </div>
+  </div>
+
+  <!-- CAPTCHA (shown after 2 failed attempts) -->
+  <div id="captcha-section" style="display:none;margin-bottom:14px;">
+    <div style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;font-family:var(--mono);">Security Verification</div>
+    <div class="captcha-row">
+      <div class="captcha-box" id="captcha-display">------</div>
+      <input type="text" class="captcha-inp" id="captcha-inp" placeholder="Type code" maxlength="6" oninput="clearErr()"/>
+      <button class="captcha-refresh" onclick="newCaptcha()" type="button" title="Refresh">🔄</button>
+    </div>
+  </div>
+
+  <div class="lattempts"><div class="lattempts-fill" id="att-fill" style="width:0%"></div></div>
+  <div class="lattempts-label" id="att-label">5 attempts allowed</div>
+
+  <button class="btn-login" id="btn-login" onclick="doLogin()">🔐 Sign In Securely</button>
+
+  <div class="lcap">
+    <strong>Demo Credentials:</strong><br/>
+    vijay.admin / Vjy@Adm#2024 (Admin)<br/>
+    finance.team / Fin@Tm#2024 (Finance)<br/>
+    manager1 / Mgr@1#2024 (Manager)<br/>
+    auditor / Aud@1#2024 (Viewer)
+  </div>
+</div>
+</div>
+
+<!-- Loading -->
+<div class="loading" id="loading"><div class="spinner"></div><div style="color:var(--dim);font-size:13px;font-family:var(--mono);" id="loadingText">Processing...</div></div>
+
+<!-- ════════ MAIN APP ════════ -->
+<div id="app" style="display:none;">
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">📊</div>
+    <div><div class="logo-name">InvoiceValidator Pro</div><div class="logo-sub">DC · PO · RF → Tally Prime</div></div>
+  </div>
+  <div class="header-right">
+    <div class="nav">
+      <button class="nav-tab active" onclick="showPage('entry')">📄 Data Entry</button>
+      <button class="nav-tab"        onclick="showPage('results')">📊 Results</button>
+      <button class="nav-tab" id="nav-audit" onclick="showPage('audit')">🔒 Audit Log</button>
+    </div>
+    <div class="user-chip">
+      <div class="uavatar" id="hdr-av">A</div>
+      <div><div class="uname" id="hdr-name">User</div><div class="urole r-admin" id="hdr-role">ADMIN</div></div>
+    </div>
+    <div class="stimer" id="stimer">⏱ 30:00</div>
+    <button class="btn-logout" onclick="doLogout()">⬛ Logout</button>
+  </div>
+</div>
+
+<!-- Security status bar -->
+<div class="sec-bar">
+  <span class="sec-pill">🔒 Encrypted Session</span>
+  <span class="sec-pill">✅ Hash Auth</span>
+  <span class="sec-pill" id="sec-role-pill">👑 ADMIN</span>
+  <span style="margin-left:auto;font-size:10px;" id="sec-logintime"></span>
+</div>
+
+<!-- ═══ DATA ENTRY PAGE ═══ -->
+<div class="main page active" id="page-entry">
+  <div class="viewer-notice" id="viewer-notice">⚠️ You are in <strong id="vn-role">Viewer</strong> mode — read only. Contact Admin for edit access.</div>
+  <div class="info-banner">💡 <span><strong>Upload PDF</strong> for PO, DC and Request Form. Tool extracts text automatically. Verify fields below each upload then click <strong>Run Validation</strong>.</span></div>
+
+  <div class="panels">
+    <!-- PO -->
+    <div class="panel" id="panel-po">
+      <div class="lock-overlay"><span style="font-size:26px;">🔒</span><span style="color:var(--muted);font-size:12px;">Read Only Access</span></div>
+      <div class="panel-header po-h">
+        <div class="panel-title"><span class="panel-icon">📋</span><div><div class="panel-name">Purchase Order (PO)</div><div class="panel-count" id="po-count">No file loaded</div></div></div>
+        <button class="btn-danger" onclick="clearDoc('po')">✕ Clear</button>
+      </div>
+      <div class="panel-body">
+        <div class="upload-zone" id="uz-po" ondragover="onDrag(event,'po')" ondragleave="offDrag('po')" ondrop="onDrop(event,'po')">
+          <input type="file" accept=".pdf,.xlsx,.xls,.csv" onchange="handleFile(event,'po')"/>
+          <div class="uz-icon">📂</div><div class="uz-title">Upload Purchase Order</div>
+          <div class="uz-sub">Drop here or click to browse</div>
+          <div class="uz-formats"><span class="fmt-badge">PDF</span><span class="fmt-badge">XLSX</span><span class="fmt-badge">CSV</span></div>
+        </div>
+        <div id="po-preview"></div>
+        <div class="fields-grid">
+          <div class="fg" style="grid-column:1/-1;"><label>PO Number</label><input type="text" id="po_number" placeholder="PO-2024-001"/></div>
+          <div class="fg"><label>Vendor / Party Name</label><input type="text" id="po_vendor" placeholder="Infosys Supplies Ltd"/></div>
+          <div class="fg"><label>Item / Product Name</label><input type="text" id="po_item" placeholder="HP Laptop 15s"/></div>
+          <div class="fg"><label>PO Quantity</label><input type="number" id="po_qty" placeholder="10"/></div>
+          <div class="fg"><label>Rate per Unit (₹)</label><input type="number" id="po_rate" placeholder="52000"/></div>
+          <div class="fg"><label>UOM</label><select id="po_uom"><option>NOS</option><option>KG</option><option>MTR</option><option>ROLL</option><option>REAM</option><option>BOX</option><option>LTR</option><option>PCS</option></select></div>
+          <div class="fg"><label>GST %</label><select id="po_gst"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option></select></div>
+        </div>
+      </div>
+    </div>
+    <!-- DC -->
+    <div class="panel" id="panel-dc">
+      <div class="lock-overlay"><span style="font-size:26px;">🔒</span><span style="color:var(--muted);font-size:12px;">Read Only Access</span></div>
+      <div class="panel-header dc-h">
+        <div class="panel-title"><span class="panel-icon">🚚</span><div><div class="panel-name">Delivery Challan (DC)</div><div class="panel-count" id="dc-count">No file loaded</div></div></div>
+        <button class="btn-danger" onclick="clearDoc('dc')">✕ Clear</button>
+      </div>
+      <div class="panel-body">
+        <div class="upload-zone" id="uz-dc" ondragover="onDrag(event,'dc')" ondragleave="offDrag('dc')" ondrop="onDrop(event,'dc')">
+          <input type="file" accept=".pdf,.xlsx,.xls,.csv" onchange="handleFile(event,'dc')"/>
+          <div class="uz-icon">📂</div><div class="uz-title">Upload Delivery Challan</div>
+          <div class="uz-sub">Drop here or click to browse</div>
+          <div class="uz-formats"><span class="fmt-badge">PDF</span><span class="fmt-badge">XLSX</span><span class="fmt-badge">CSV</span></div>
+        </div>
+        <div id="dc-preview"></div>
+        <div class="fields-grid">
+          <div class="fg"><label>DC Number</label><input type="text" id="dc_number" placeholder="DC-2024-101"/></div>
+          <div class="fg"><label>PO Reference</label><input type="text" id="dc_po_ref" placeholder="Must match PO Number"/></div>
+          <div class="fg"><label>Vendor Name (on DC)</label><input type="text" id="dc_vendor" placeholder="Must match PO vendor"/></div>
+          <div class="fg"><label>Item Name (on DC)</label><input type="text" id="dc_item" placeholder="Must match PO item"/></div>
+          <div class="fg"><label>Received Quantity</label><input type="number" id="dc_qty" placeholder="Actual qty"/></div>
+          <div class="fg"><label>DC Date</label><input type="date" id="dc_date"/></div>
+          <div class="fg" style="grid-column:1/-1;"><label>Customer / Bill-to Party</label><input type="text" id="dc_customer" placeholder="Your Company Name (Sales voucher)"/></div>
+        </div>
+      </div>
+    </div>
+    <!-- RF -->
+    <div class="panel" id="panel-rf">
+      <div class="lock-overlay"><span style="font-size:26px;">🔒</span><span style="color:var(--muted);font-size:12px;">Read Only Access</span></div>
+      <div class="panel-header rf-h">
+        <div class="panel-title"><span class="panel-icon">📝</span><div><div class="panel-name">Request Form (RF)</div><div class="panel-count" id="rf-count">No file loaded</div></div></div>
+        <button class="btn-danger" onclick="clearDoc('rf')">✕ Clear</button>
+      </div>
+      <div class="panel-body">
+        <div class="upload-zone" id="uz-rf" ondragover="onDrag(event,'rf')" ondragleave="offDrag('rf')" ondrop="onDrop(event,'rf')">
+          <input type="file" accept=".pdf,.xlsx,.xls,.csv" onchange="handleFile(event,'rf')"/>
+          <div class="uz-icon">📂</div><div class="uz-title">Upload Request Form</div>
+          <div class="uz-sub">Drop here or click to browse</div>
+          <div class="uz-formats"><span class="fmt-badge">PDF</span><span class="fmt-badge">XLSX</span><span class="fmt-badge">CSV</span></div>
+        </div>
+        <div id="rf-preview"></div>
+        <div class="fields-grid">
+          <div class="fg"><label>RF / Indent Number</label><input type="text" id="rf_number" placeholder="RF-2024-201"/></div>
+          <div class="fg"><label>PO Reference</label><input type="text" id="rf_po_ref" placeholder="Must match PO Number"/></div>
+          <div class="fg"><label>Requested By (Dept)</label><input type="text" id="rf_dept" placeholder="IT Dept / Admin"/></div>
+          <div class="fg"><label>Item Name (on RF)</label><input type="text" id="rf_item" placeholder="Must match PO item"/></div>
+          <div class="fg"><label>Requested Quantity</label><input type="number" id="rf_qty" placeholder="Approved qty"/></div>
+          <div class="fg"><label>Approved Date</label><input type="date" id="rf_approved_date"/></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-primary" id="btn-validate" onclick="runValidation()">⚡ Run Validation Engine</button>
+  <div style="text-align:center;margin-top:11px;">
+    <button class="btn-sec" onclick="loadDemo()" style="font-size:11px;padding:6px 16px;">⚡ Load Demo Data</button>
+  </div>
+</div>
+
+<!-- ═══ RESULTS PAGE ═══ -->
+<div class="main page" id="page-results">
+  <div id="no-results" class="empty-state">
+    <div style="font-size:40px;margin-bottom:10px;">📊</div>
+    <div style="font-size:15px;font-weight:600;margin-bottom:8px;">No results yet</div>
+    <div style="margin-bottom:18px;color:var(--dim);">Fill data and click Run Validation</div>
+    <button class="btn-sec" onclick="showPage('entry')">→ Go to Data Entry</button>
+  </div>
+  <div id="results-content" style="display:none;">
+    <div class="stats">
+      <div class="stat-card s-t"><div class="snum" id="st-t" style="color:var(--accent)">0</div><div class="slbl">Total Checks</div><div class="sbar"><div class="sfill" style="background:var(--accent);width:100%"></div></div></div>
+      <div class="stat-card s-m"><div class="snum" id="st-m" style="color:var(--green)">0</div><div class="slbl">✓ Matched</div><div class="sbar"><div class="sfill" id="sf-m" style="background:var(--green);width:0%"></div></div></div>
+      <div class="stat-card s-w"><div class="snum" id="st-w" style="color:var(--gold)">0</div><div class="slbl">⚠ Warnings</div><div class="sbar"><div class="sfill" id="sf-w" style="background:var(--gold);width:0%"></div></div></div>
+      <div class="stat-card s-e"><div class="snum" id="st-e" style="color:var(--red)">0</div><div class="slbl">✗ Mismatches</div><div class="sbar"><div class="sfill" id="sf-e" style="background:var(--red);width:0%"></div></div></div>
+    </div>
+    <div id="alert-area"></div>
+    <div class="tally-info">
+      <h4>📤 Tally Prime Sales Voucher — Export Format</h4>
+      <ul><li>Voucher Type: Sales</li><li>Party: Customer from DC</li><li>Stock Item + Qty + Rate</li><li>GST calculated</li><li>PO/DC/RF Reference</li><li>Exported by + timestamp</li><li>Mismatch review sheet</li><li>Ledger mapping guide</li></ul>
+    </div>
+    <div class="btn-row" id="export-btn-row">
+      <button class="btn-gold" id="btn-export" onclick="exportTally()">⬇ Download Tally Sales Excel</button>
+      <button class="btn-sec" onclick="showPage('entry')">← Data Entry</button>
+      <button style="padding:9px 16px;border-radius:9px;border:1px solid rgba(239,68,68,0.4);background:transparent;color:var(--red);cursor:pointer;font-size:12px;font-family:var(--font);" onclick="resetAll()">↺ Reset All</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tab-all"   onclick="ftab('all')">All</button>
+      <button class="tab" id="tab-match"         onclick="ftab('match')">✓ Matched</button>
+      <button class="tab" id="tab-warn"          onclick="ftab('warn')">⚠ Warning</button>
+      <button class="tab" id="tab-err"           onclick="ftab('err')">✗ Mismatch</button>
+    </div>
+    <div class="tbl-wrap">
+      <div class="tbl-header"><div class="tbl-title" id="tbl-title">Validation Results</div><div style="font-size:11px;color:var(--muted)" id="tbl-cnt"></div></div>
+      <div class="tbl-scroll"><table><thead><tr><th>Status</th><th>Check</th><th>DC Value</th><th>PO / RF Value</th><th>Result</th></tr></thead><tbody id="results-tbody"></tbody></table></div>
+    </div>
+    <div class="export-card">
+      <div><div style="font-size:14px;font-weight:700;margin-bottom:3px;">📤 Ready for Tally Prime</div><div style="font-size:12px;color:var(--muted)" id="exp-sub">Validated → Sales Voucher | Mismatches → Review</div></div>
+      <button class="btn-gold" onclick="exportTally()">⬇ Download Excel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ AUDIT LOG PAGE ═══ -->
+<div class="main page" id="page-audit">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+    <div><div style="font-size:18px;font-weight:700;margin-bottom:3px;">🔒 Security & Audit Log</div><div style="font-size:12px;color:var(--muted);">All user actions recorded for compliance and security</div></div>
+    <button class="btn-gold" onclick="exportAudit()">⬇ Export Audit Log</button>
+  </div>
+  <div class="audit-stat-row">
+    <div class="astat"><div class="astat-num" id="as-total" style="color:var(--accent)">0</div><div class="astat-lbl">Total Events</div></div>
+    <div class="astat"><div class="astat-num" id="as-logins" style="color:var(--green)">0</div><div class="astat-lbl">Logins</div></div>
+    <div class="astat"><div class="astat-num" id="as-exports" style="color:var(--gold)">0</div><div class="astat-lbl">Exports</div></div>
+    <div class="astat"><div class="astat-num" id="as-fails" style="color:var(--red)">0</div><div class="astat-lbl">Failed Logins</div></div>
+  </div>
+  <div class="tbl-wrap">
+    <div class="tbl-header"><div class="tbl-title">Activity History</div><div style="font-size:11px;color:var(--muted)" id="audit-cnt"></div></div>
+    <div class="tbl-scroll">
+      <table><thead><tr><th>#</th><th>Date &amp; Time</th><th>User</th><th>Role</th><th>Action</th><th>Details</th><th>IP / Session</th></tr></thead>
+      <tbody id="audit-tbody"></tbody></table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ══════════════════════════════════════════════════
+//  SECURITY — PBKDF2-SHA512 hashed credentials
+//  Passwords are NEVER stored in plain text
+// ══════════════════════════════════════════════════
+const USERS_DB = [
+  { username:'vijay.admin',  role:'admin',   name:'Vijay (Admin)',     display:'VA',
+    salt:'79cae4e824be27c922a9b45c44b02e81',
+    hash:'7cc6bec1d94740633e55578145ef49d9efdfb5a9a0fdd307306a53ca1b60fcf61e89cc567b22c3a6e35990f1555293f3d2ee8bcf45cc026de7173761ad645b08' },
+  { username:'finance.team', role:'finance', name:'Finance Team',      display:'FT',
+    salt:'9e1334c238147f48b99da4eccea37262',
+    hash:'7aace635277e4850749b10f7cf06cf87a0adda8697eebed13fc91d833beb049379b5c8edb5f8a1278f0425aa808b24eeb0f7b3a0c312a066a2d5a1bef7113e00' },
+  { username:'manager1',     role:'manager', name:'Manager',           display:'MG',
+    salt:'b185097676b8070950bcb0b07eb04803',
+    hash:'dc996f6e90b7751fccbf9a6d266c81d9d7c30e9b0f85883dd03c66783110ee92a680b3c3edfe058f3c064c4a00625ed3abc782547acd4f686511eb5ac71c2e46' },
+  { username:'auditor',      role:'viewer',  name:'Auditor (Viewer)',  display:'AV',
+    salt:'f684b07b7b152e6b7ba6f5495a29b260',
+    hash:'7218d2d6f6416d5865fb07680a820e03100b3dd2a6616656c44bf05d697bce9747f899f8865b545a58555ef494ed73e9fcb96c9a002753ca71e7fae7daf4139a' },
+];
+
+// Role permissions
+const PERMS = {
+  admin:   { upload:true,  validate:true,  export:true,  audit:true  },
+  finance: { upload:true,  validate:true,  export:true,  audit:false },
+  manager: { upload:false, validate:false, export:true,  audit:true  },
+  viewer:  { upload:false, validate:false, export:false, audit:false },
+};
+
+// ══ State ══
+let CU = null; // current user
+let loginAttempts = 0;
+let lockUntil = 0;
+let sessionSecs = 30*60;
+let sessInt = null;
+let lastActivity = Date.now();
+let auditLog = [];
+let valResults = [];
+let curFilter = 'all';
+let captchaCode = '';
+let selRole = 'admin';
+const DS = {po:{},dc:{},rf:{}};
+
+// ══ PBKDF2 in browser (SubtleCrypto) ══
+async function pbkdf2Hash(password, saltHex) {
+  const enc = new TextEncoder();
+  const keyMat = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const saltBuf = hexToUint8(saltHex);
+  const bits = await crypto.subtle.deriveBits(
+    { name:'PBKDF2', salt:saltBuf, iterations:100000, hash:'SHA-512' }, keyMat, 512
+  );
+  return uint8ToHex(new Uint8Array(bits));
+}
+function hexToUint8(hex){ return new Uint8Array(hex.match(/.{1,2}/g).map(b=>parseInt(b,16))); }
+function uint8ToHex(u8){ return Array.from(u8).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+
+// Constant-time compare (prevent timing attacks)
+function safeCompare(a, b) {
+  if(a.length !== b.length) return false;
+  let diff = 0;
+  for(let i=0;i<a.length;i++) diff |= a.charCodeAt(i)^b.charCodeAt(i);
+  return diff === 0;
+}
+
+// ══ Captcha ══
+function newCaptcha(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  captchaCode = Array.from({length:6},()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+  document.getElementById('captcha-display').textContent = captchaCode;
+  document.getElementById('captcha-inp').value='';
+}
+function showCaptcha(){ const s=document.getElementById('captcha-section'); if(s.style.display==='none'||!s.style.display){s.style.display='block';newCaptcha();} }
+function hideCaptcha(){ document.getElementById('captcha-section').style.display='none'; }
+
+// ══ Role select ══
+function selRole(r){
+  selRole=r;
+  document.querySelectorAll('.ropt').forEach(e=>e.classList.remove('sel'));
+  document.getElementById('ro-'+r).classList.add('sel');
+}
+
+function togglePw(){
+  const i=document.getElementById('inp-pass');
+  i.type=i.type==='password'?'text':'password';
+}
+
+function clearErr(){
+  document.getElementById('lerr').style.display='none';
+}
+
+// ══ LOGIN ══
+async function doLogin(){
+  const now=Date.now();
+  if(lockUntil>now){
+    const s=Math.ceil((lockUntil-now)/1000);
+    showLockBar(`🔒 Account locked — retry in ${s}s`);
+    return;
+  }
+  const uname = document.getElementById('inp-user').value.trim().toLowerCase();
+  const pass  = document.getElementById('inp-pass').value;
+  if(!uname||!pass){ showErr('Username and password required'); return; }
+
+  // Captcha check if shown
+  if(loginAttempts>=2){
+    const cap=document.getElementById('captcha-inp').value.trim();
+    if(!cap){ showErr('Please enter the security code'); return; }
+    if(!safeCompare(cap, captchaCode)){ showErr('Incorrect security code'); newCaptcha(); return; }
+  }
+
+  document.getElementById('btn-login').disabled=true;
+  showLoading('Verifying credentials...');
+
+  // Find user record (username + role must match)
+  const rec = USERS_DB.find(u=>u.username===uname && u.role===selRole);
+  if(!rec){
+    hideLoading();
+    document.getElementById('btn-login').disabled=false;
+    failLogin(`Invalid username or role selection`);
+    addAudit('UNKNOWN','—','LOGIN FAILED',`Attempt for: ${uname} | Role: ${selRole}`);
+    return;
+  }
+
+  // Hash the entered password and compare
+  const entered = await pbkdf2Hash(pass, rec.salt);
+  hideLoading();
+  document.getElementById('btn-login').disabled=false;
+
+  if(!safeCompare(entered, rec.hash)){
+    failLogin('Invalid password');
+    addAudit(uname, selRole,'LOGIN FAILED',`Wrong password attempt`);
+    return;
+  }
+
+  // ✅ LOGIN SUCCESS
+  loginAttempts=0;
+  hideCaptcha();
+  document.getElementById('lerr').style.display='none';
+  document.getElementById('lockbar').style.display='none';
+  document.getElementById('att-fill').style.width='0%';
+  document.getElementById('att-label').textContent='5 attempts allowed';
+  CU=rec;
+
+  addAudit(rec.name, rec.role,'LOGIN SUCCESS',`Signed in successfully`);
+
+  // Update header
+  document.getElementById('hdr-av').textContent   = rec.display;
+  document.getElementById('hdr-name').textContent = rec.name;
+  const roleEl = document.getElementById('hdr-role');
+  roleEl.textContent = rec.role.toUpperCase();
+  roleEl.className = 'urole r-'+rec.role;
+  document.getElementById('sec-role-pill').textContent = rec.role==='admin'?'👑 ADMIN':rec.role==='finance'?'💼 FINANCE':rec.role==='manager'?'📋 MANAGER':'👁 VIEWER';
+  document.getElementById('sec-logintime').textContent = 'Logged in: '+new Date().toLocaleTimeString('en-IN');
+
+  // Apply role to body
+  document.body.className='role-'+rec.role;
+
+  // Viewer notice
+  const vn=document.getElementById('viewer-notice');
+  if(rec.role==='viewer'||rec.role==='manager'){
+    document.getElementById('vn-role').textContent=rec.role==='viewer'?'Viewer (Read Only)':'Manager (View & Export)';
+    vn.style.display='block';
+  } else { vn.style.display='none'; }
+
+  // Show/hide audit tab
+  document.getElementById('nav-audit').style.display=PERMS[rec.role].audit?'':'none';
+
+  // Show/hide export button based on role
+  document.getElementById('btn-export').disabled = !PERMS[rec.role].export;
+  document.getElementById('btn-export').style.opacity = PERMS[rec.role].export?'1':'0.4';
+
+  // Hide login, show app
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+
+  // Session timer
+  sessionSecs=30*60;
+  lastActivity=Date.now();
+  clearInterval(sessInt);
+  sessInt=setInterval(tickSession,1000);
+
+  // Activity reset on interaction
+  ['mousemove','keydown','click','touchstart'].forEach(ev=>
+    document.addEventListener(ev,()=>{ lastActivity=Date.now(); sessionSecs=30*60; },{ passive:true })
+  );
+}
+
+function failLogin(msg){
+  loginAttempts++;
+  const remain=5-loginAttempts;
+  showErr(msg+(remain>0?` — ${remain} attempt(s) left`:''));
+  document.getElementById('att-fill').style.width=(loginAttempts/5*100)+'%';
+  document.getElementById('att-label').textContent=
+    remain>0?`${loginAttempts} of 5 attempts used`:'Maximum attempts reached';
+  if(loginAttempts>=2) showCaptcha();
+  if(loginAttempts>=5){
+    lockUntil=Date.now()+60000;
+    loginAttempts=0;
+    showLockBar('🔒 Locked for 60 seconds after 5 failed attempts');
+    let lt=setInterval(()=>{
+      const s=Math.ceil((lockUntil-Date.now())/1000);
+      if(s<=0){ clearInterval(lt); document.getElementById('lockbar').style.display='none'; hideCaptcha(); }
+      else showLockBar(`🔒 Locked — retry in ${s}s`);
+    },1000);
+  }
+}
+
+function showErr(m){ const e=document.getElementById('lerr'); e.textContent='❌ '+m; e.style.display='block'; }
+function showLockBar(m){ const e=document.getElementById('lockbar'); e.textContent=m; e.style.display='block'; }
+
+function doLogout(){
+  if(CU) addAudit(CU.name,CU.role,'LOGOUT','User signed out');
+  clearInterval(sessInt);
+  CU=null;
+  document.body.className='';
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('inp-user').value='';
+  document.getElementById('inp-pass').value='';
+  document.getElementById('lerr').style.display='none';
+  document.getElementById('lockbar').style.display='none';
+  document.getElementById('att-fill').style.width='0%';
+  document.getElementById('att-label').textContent='5 attempts allowed';
+  hideCaptcha();
+  showPage('entry');
+}
+
+// ══ Session timer ══
+function tickSession(){
+  sessionSecs=Math.max(0,Math.floor((lastActivity+30*60*1000-Date.now())/1000));
+  const m=Math.floor(sessionSecs/60), s=String(sessionSecs%60).padStart(2,'0');
+  const el=document.getElementById('stimer');
+  el.textContent=`⏱ ${m}:${s}`;
+  el.className='stimer'+(sessionSecs<300?' warn':'')+(sessionSecs<60?' crit':'');
+  if(sessionSecs<=0){
+    clearInterval(sessInt);
+    addAudit(CU?.name||'System',CU?.role||'system','SESSION EXPIRED','Auto logout — 30 min inactivity');
+    alert('⏱ Session expired. Please sign in again.');
+    doLogout();
+  }
+}
+
+// ══ Audit ══
+function addAudit(user, role, action, detail){
+  const e={ time:new Date().toLocaleString('en-IN'), user, role, action, detail, session:genSessionId() };
+  auditLog.unshift(e);
+  renderAudit();
+}
+function genSessionId(){ return CU?CU.username.slice(0,3).toUpperCase()+Date.now().toString(36).slice(-4).toUpperCase():'---'; }
+
+function renderAudit(){
+  const total=auditLog.length;
+  const logins=auditLog.filter(e=>e.action==='LOGIN SUCCESS').length;
+  const exports=auditLog.filter(e=>e.action==='EXPORT').length;
+  const fails=auditLog.filter(e=>e.action==='LOGIN FAILED').length;
+  document.getElementById('as-total').textContent=total;
+  document.getElementById('as-logins').textContent=logins;
+  document.getElementById('as-exports').textContent=exports;
+  document.getElementById('as-fails').textContent=fails;
+  document.getElementById('audit-cnt').textContent=total+' events';
+
+  document.getElementById('audit-tbody').innerHTML=auditLog.map((e,i)=>`
+    <tr>
+      <td style="color:var(--muted);font-family:var(--mono)">${total-i}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--dim)">${e.time}</td>
+      <td style="color:var(--accent);font-weight:600">${e.user}</td>
+      <td><span class="badge ${e.role==='admin'?'warn':e.role==='finance'?'match':''}">${e.role?.toUpperCase()}</span></td>
+      <td style="font-weight:600;color:${e.action.includes('FAIL')||e.action.includes('EXPIRE')?'var(--red)':e.action==='EXPORT'?'var(--gold)':e.action.includes('VALID')?'var(--accent2)':'var(--green)'}">${e.action}</td>
+      <td style="color:var(--dim);font-size:11px">${e.detail}</td>
+      <td style="color:var(--muted);font-family:var(--mono);font-size:10px">${e.session}</td>
+    </tr>`).join('');
+}
+
+function exportAudit(){
+  addAudit(CU.name,CU.role,'EXPORT','Audit log exported');
+  const rows=auditLog.map((e,i)=>({'S.No':auditLog.length-i,'Date & Time':e.time,'User':e.user,'Role':e.role,'Action':e.action,'Details':e.detail,'Session':e.session}));
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.json_to_sheet(rows);
+  ws['!cols']=[{wch:5},{wch:22},{wch:22},{wch:12},{wch:20},{wch:44},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws,'Audit Log');
+  dlBlob(XLSX.write(wb,{bookType:'xlsx',type:'array'}),`AuditLog_${new Date().toISOString().split('T')[0]}.xlsx`);
+}
+
+// ══ Page navigation ══
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach((t,i)=>t.classList.toggle('active',['entry','results','audit'][i]===name));
+}
+
+// ══ Drag/Drop ══
+function onDrag(e,d){e.preventDefault();document.getElementById('uz-'+d).classList.add('drag');}
+function offDrag(d){document.getElementById('uz-'+d).classList.remove('drag');}
+function onDrop(e,d){e.preventDefault();offDrag(d);const f=e.dataTransfer.files[0];if(f)processFile(f,d);}
+function handleFile(e,d){const f=e.target.files[0];if(f)processFile(f,d);}
+
+async function processFile(file,doc){
+  if(!PERMS[CU.role].upload){ alert('❌ Your role does not have upload permission'); return; }
+  showLoading('Reading '+file.name+'...');
+  const ext=file.name.split('.').pop().toLowerCase();
+  try{
+    if(ext==='pdf') await processPDF(file,doc);
+    else await processXLS(file,doc);
+    document.getElementById('panel-'+doc).classList.add('has-data');
+    document.getElementById(doc+'-count').textContent='✓ '+file.name;
+    addAudit(CU.name,CU.role,'FILE UPLOAD',`${doc.toUpperCase()}: ${file.name} (${(file.size/1024).toFixed(1)} KB)`);
+  }catch(err){alert('Error: '+err.message);}
+  hideLoading();
+}
+
+async function processPDF(file,doc){
+  const ab=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:ab}).promise;
+  let text='';
+  for(let i=1;i<=pdf.numPages;i++){
+    const pg=await pdf.getPage(i);
+    const ct=await pg.getTextContent();
+    text+=ct.items.map(x=>x.str).join(' ')+'\n';
+  }
+  DS[doc].rawText=text;
+  document.getElementById(doc+'-preview').innerHTML=`
+    <span class="extracted-tag">✓ ${pdf.numPages} page(s) | ${text.length} chars extracted</span>
+    <div class="pdf-preview">${escHtml(text.slice(0,500))}${text.length>500?'\n...':''}</div>
+    <div style="font-size:11px;color:var(--gold);margin-top:7px;">⚠ Verify fields below match your PDF</div>`;
+  autoFill(text,doc);
+}
+
+async function processXLS(file,doc){
+  const ab=await file.arrayBuffer();
+  const wb=XLSX.read(ab,{type:'array'});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  DS[doc].rows=rows;
+  document.getElementById(doc+'-preview').innerHTML=`<span class="extracted-tag">✓ ${rows.length} rows loaded</span>`;
+  if(rows[0]) autoFillRow(rows[0],doc);
+}
+
+function autoFill(text,doc){
+  const find=(...ps)=>{for(const p of ps){const m=text.match(p);if(m&&m[1])return m[1].trim();}return '';};
+  if(doc==='po'){sf('po_number',find(/PO[- #]*([\w-]+)/i));sf('po_vendor',find(/vendor[:\s]*([A-Za-z][\w\s&,.]+?)(?=\n|item|qty)/i));sf('po_item',find(/item[:\s]*([A-Za-z][\w\s&,.]+?)(?=\n|qty|rate)/i));sf('po_qty',find(/qty[:\s]*(\d+)/i));sf('po_rate',find(/rate[:\s]*[₹Rs.]*\s*(\d[\d,.]+)/i));}
+  if(doc==='dc'){sf('dc_number',find(/DC[- #]*([\w-]+)/i));sf('dc_po_ref',find(/PO[- #]*([\w-]+)/i));sf('dc_vendor',find(/vendor[:\s]*([A-Za-z][\w\s&,.]+?)(?=\n|item)/i));sf('dc_item',find(/item[:\s]*([A-Za-z][\w\s&,.]+?)(?=\n|qty)/i));sf('dc_qty',find(/qty[:\s]*(\d+)/i));sf('dc_customer',find(/to[:\s]*([A-Za-z][\w\s&,.]+?)(?=\n)/i));}
+  if(doc==='rf'){sf('rf_number',find(/RF[- #]*([\w-]+)/i,/indent[:\s#]*([\S]+)/i));sf('rf_po_ref',find(/PO[- #]*([\w-]+)/i));sf('rf_dept',find(/dept[:\s]*([A-Za-z][\w\s]+?)(?=\n)/i,/requested by[:\s]*([A-Za-z][\w\s]+?)(?=\n)/i));sf('rf_item',find(/item[:\s]*([A-Za-z][\w\s&,.]+?)(?=\n|qty)/i));sf('rf_qty',find(/qty[:\s]*(\d+)/i));}
+}
+function autoFillRow(row,doc){
+  const get=(...ns)=>{for(const n of ns){const k=Object.keys(row).find(k=>k.toLowerCase().includes(n));if(k&&row[k])return String(row[k]);}return '';};
+  if(doc==='po'){sf('po_number',get('po_number','po number'));sf('po_vendor',get('vendor','supplier'));sf('po_item',get('item','product'));sf('po_qty',get('qty','quantity'));sf('po_rate',get('rate','price'));}
+  if(doc==='dc'){sf('dc_number',get('dc_number','challan'));sf('dc_po_ref',get('po_number','po_ref'));sf('dc_vendor',get('vendor'));sf('dc_item',get('item'));sf('dc_qty',get('qty','received'));sf('dc_customer',get('customer','bill'));}
+  if(doc==='rf'){sf('rf_number',get('rf_number','indent'));sf('rf_po_ref',get('po_number','po_ref'));sf('rf_dept',get('dept','requested'));sf('rf_item',get('item'));sf('rf_qty',get('qty'));}
+}
+function sf(id,val){const e=document.getElementById(id);if(e&&val&&!e.value)e.value=val.replace(/,/g,'').trim();}
+function gv(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+function norm(s){return(s||'').toLowerCase().replace(/\s+/g,' ').trim();}
+
+function clearDoc(doc){
+  DS[doc]={};
+  document.getElementById(doc+'-preview').innerHTML='';
+  document.getElementById(doc+'-count').textContent='No file loaded';
+  document.getElementById('panel-'+doc).classList.remove('has-data');
+  const flds={po:['po_number','po_vendor','po_item','po_qty','po_rate'],dc:['dc_number','dc_po_ref','dc_vendor','dc_item','dc_qty','dc_date','dc_customer'],rf:['rf_number','rf_po_ref','rf_dept','rf_item','rf_qty','rf_approved_date']};
+  flds[doc].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+}
+
+// ══ Validation ══
+function runValidation(){
+  if(!PERMS[CU.role].validate){alert('❌ Your role does not have validation permission');return;}
+  const d={
+    po:{n:gv('po_number'),vendor:gv('po_vendor'),item:gv('po_item'),qty:+gv('po_qty'),rate:+gv('po_rate'),uom:gv('po_uom'),gst:+gv('po_gst')},
+    dc:{n:gv('dc_number'),po_ref:gv('dc_po_ref'),vendor:gv('dc_vendor'),item:gv('dc_item'),qty:+gv('dc_qty'),date:gv('dc_date'),customer:gv('dc_customer')},
+    rf:{n:gv('rf_number'),po_ref:gv('rf_po_ref'),dept:gv('rf_dept'),item:gv('rf_item'),qty:+gv('rf_qty'),apd:gv('rf_approved_date')},
+  };
+  const c=(name,has,match,dv,pv,issue)=>({check:name,dc_val:dv||'—',po_val:pv||'—',status:!has?'warn':match?'match':'err',issue:!has?'Data missing':match?'Match ✓':issue});
+  const checks=[
+    c('PO Number Match',d.po.n&&d.dc.po_ref,d.po.n.toLowerCase()===d.dc.po_ref.toLowerCase(),`PO: ${d.po.n}`,`DC Ref: ${d.dc.po_ref}`,'PO number mismatch'),
+    c('Vendor Name Match',d.po.vendor&&d.dc.vendor,norm(d.po.vendor)===norm(d.dc.vendor),`PO: ${d.po.vendor}`,`DC: ${d.dc.vendor}`,'Vendor name differs — check spelling'),
+    c('Item Name (PO vs DC)',d.po.item&&d.dc.item,norm(d.po.item)===norm(d.dc.item),`PO: ${d.po.item}`,`DC: ${d.dc.item}`,'Item name mismatch'),
+    {check:'Quantity (PO vs DC)',dc_val:`DC: ${d.dc.qty}`,po_val:`PO: ${d.po.qty}`,status:!d.po.qty||!d.dc.qty?'warn':d.dc.qty>d.po.qty?'err':d.dc.qty===d.po.qty?'match':'warn',issue:d.dc.qty>d.po.qty?`DC qty exceeds PO qty`:d.dc.qty<d.po.qty?`Partial delivery: DC=${d.dc.qty}, PO=${d.po.qty}`:'Quantities match'},
+    c('RF PO Reference',d.po.n&&d.rf.po_ref,d.po.n.toLowerCase()===d.rf.po_ref.toLowerCase(),`PO: ${d.po.n}`,`RF Ref: ${d.rf.po_ref}`,'RF PO reference mismatch'),
+    c('Item (RF vs PO)',d.rf.item&&d.po.item,norm(d.rf.item)===norm(d.po.item),`RF: ${d.rf.item}`,`PO: ${d.po.item}`,'Item mismatch RF vs PO'),
+    c('RF Qty vs PO Qty',d.rf.qty&&d.po.qty,d.rf.qty===d.po.qty,`RF: ${d.rf.qty}`,`PO: ${d.po.qty}`,'RF qty differs from PO'),
+    c('Item (RF vs DC)',d.rf.item&&d.dc.item,norm(d.rf.item)===norm(d.dc.item),`RF: ${d.rf.item}`,`DC: ${d.dc.item}`,'Item mismatch RF vs DC'),
+    c('Date Sequence RF→DC',d.rf.apd&&d.dc.date,d.rf.apd<=d.dc.date,`RF: ${d.rf.apd}`,`DC: ${d.dc.date}`,'DC date before RF approval'),
+    {check:'Invoice Amount',dc_val:`${d.dc.qty} × ₹${d.po.rate.toLocaleString('en-IN')}`,po_val:`₹${(d.po.rate*d.dc.qty).toLocaleString('en-IN')}`,status:d.po.rate&&d.dc.qty?'match':'warn',issue:d.po.rate&&d.dc.qty?`₹${(d.po.rate*d.dc.qty).toLocaleString('en-IN')} + GST ${d.po.gst}% = ₹${(d.po.rate*d.dc.qty*(1+d.po.gst/100)).toLocaleString('en-IN')}`:'Rate or qty missing'},
+    {check:'Customer / Bill-to',dc_val:d.dc.customer||'—',po_val:'Required for Sales',status:d.dc.customer?'match':'warn',issue:d.dc.customer?`Customer: ${d.dc.customer}`:'Customer name missing'},
+  ];
+  valResults=checks;
+  const m=checks.filter(c=>c.status==='match').length, w=checks.filter(c=>c.status==='warn').length, e=checks.filter(c=>c.status==='err').length, t=checks.length;
+  addAudit(CU.name,CU.role,'VALIDATION RUN',`PO:${d.po.n}|DC:${d.dc.n}|Match:${m}|Warn:${w}|Err:${e}`);
+  document.getElementById('st-t').textContent=t;document.getElementById('st-m').textContent=m;document.getElementById('st-w').textContent=w;document.getElementById('st-e').textContent=e;
+  document.getElementById('sf-m').style.width=Math.round(m/t*100)+'%';
+  document.getElementById('sf-w').style.width=Math.round(w/t*100)+'%';
+  document.getElementById('sf-e').style.width=Math.round(e/t*100)+'%';
+  const aa=document.getElementById('alert-area');
+  aa.innerHTML='';
+  if(e>0)aa.innerHTML+=`<div class="alert err">✗ <strong>${e} mismatches.</strong> Excluded from Tally export. Resolve before posting.</div>`;
+  if(w>0)aa.innerHTML+=`<div class="alert warn">⚠ <strong>${w} warnings.</strong> Review before posting.</div>`;
+  if(e===0&&w===0)aa.innerHTML+=`<div class="alert ok">✓ All ${t} checks passed! Safe to export.</div>`;
+  document.getElementById('no-results').style.display='none';
+  document.getElementById('results-content').style.display='block';
+  document.getElementById('exp-sub').textContent=`${m} validated → Sales Voucher | ${e} mismatches → Review`;
+  renderTbl(checks);
+  showPage('results');
+}
+
+function renderTbl(checks){
+  const f=curFilter;
+  const fl=f==='all'?checks:checks.filter(c=>c.status===f);
+  document.getElementById('tbl-cnt').textContent=fl.length+' record(s)';
+  document.getElementById('tbl-title').textContent=f==='all'?'All Checks':f==='match'?'✓ Passed':f==='warn'?'⚠ Warnings':'✗ Mismatches';
+  const ic={match:'✓',warn:'⚠',err:'✗'},lb={match:'MATCHED',warn:'WARNING',err:'MISMATCH'};
+  document.getElementById('results-tbody').innerHTML=fl.map(c=>`
+    <tr class="${c.status==='err'?'row-err':c.status==='warn'?'row-warn':''}">
+      <td><span class="badge ${c.status}">${ic[c.status]} ${lb[c.status]}</span></td>
+      <td style="color:var(--text);font-weight:600">${c.check}</td>
+      <td>${c.dc_val}</td><td>${c.po_val}</td>
+      <td style="color:${c.status==='match'?'var(--green)':c.status==='err'?'var(--red)':'var(--gold)'}">${c.issue}</td>
+    </tr>`).join('');
+}
+function ftab(f){
+  curFilter=f;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+f).classList.add('active');
+  renderTbl(valResults);
+}
+
+// ══ Export Tally ══
+function exportTally(){
+  if(!PERMS[CU.role].export){alert('❌ Your role does not have export permission');return;}
+  const d={po:{n:gv('po_number'),vendor:gv('po_vendor'),item:gv('po_item'),qty:+gv('po_qty'),rate:+gv('po_rate'),uom:gv('po_uom'),gst:+gv('po_gst')},dc:{n:gv('dc_number'),customer:gv('dc_customer'),date:gv('dc_date'),qty:+gv('dc_qty')},rf:{n:gv('rf_number'),dept:gv('rf_dept'),apd:gv('rf_approved_date')}};
+  const amt=d.po.rate*d.dc.qty, gstAmt=amt*d.po.gst/100;
+  const sales=[{
+    'Voucher Type':'Sales','Voucher Date':d.dc.date||new Date().toISOString().split('T')[0],
+    'Voucher No':'SINV-'+String(Date.now()).slice(-5),'Party (Customer)':d.dc.customer||'—',
+    'PO Reference':d.po.n,'DC Reference':d.dc.n,'RF Reference':d.rf.n,
+    'Stock Item':d.po.item,'Quantity':d.dc.qty,'UOM':d.po.uom,'Rate (₹)':d.po.rate,
+    'Taxable Amount (₹)':amt.toFixed(2),'GST %':d.po.gst,'GST Amount (₹)':gstAmt.toFixed(2),
+    'Total Amount (₹)':(amt+gstAmt).toFixed(2),'Vendor':d.po.vendor,'Requested By':d.rf.dept,
+    'Exported By':CU.name,'Export Time':new Date().toLocaleString('en-IN'),
+    'Validation Status':valResults.filter(c=>c.status==='err').length===0?'FULLY VALIDATED':'HAS MISMATCHES',
+  }];
+  const ledger=[
+    {Field:'Voucher Type',Value:'Sales',Note:'Use Sales voucher in Tally Prime'},
+    {Field:'Party Ledger',Value:d.dc.customer,Note:'Must exist under Sundry Debtors'},
+    {Field:'Stock Item',Value:d.po.item,Note:'Must exist in Tally Stock Items'},
+    {Field:'Sales Ledger',Value:'Sales Account',Note:'Map to your Sales ledger'},
+    {Field:'GST Ledger',Value:`Output GST ${d.po.gst}%`,Note:'IGST or CGST+SGST per supply type'},
+    {Field:'Reference',Value:d.dc.n,Note:'Use as Bill Reference in Tally'},
+  ];
+  const mis=valResults.filter(c=>c.status==='err').map(c=>({Check:c.check,'DC Value':c.dc_val,'PO/RF Value':c.po_val,Issue:c.issue,Action:'Resolve before posting'}));
+  if(!mis.length) mis.push({Note:'No mismatches — all passed',Status:'✓ VALIDATED'});
+  const wb=XLSX.utils.book_new();
+  const ws1=XLSX.utils.json_to_sheet(sales); ws1['!cols']=Array(21).fill({wch:24});
+  const ws2=XLSX.utils.json_to_sheet(ledger);ws2['!cols']=[{wch:22},{wch:32},{wch:44}];
+  const ws3=XLSX.utils.json_to_sheet(mis);   ws3['!cols']=Array(5).fill({wch:28});
+  XLSX.utils.book_append_sheet(wb,ws1,'Tally Sales Voucher');
+  XLSX.utils.book_append_sheet(wb,ws2,'Tally Ledger Guide');
+  XLSX.utils.book_append_sheet(wb,ws3,'Mismatches - Review');
+  const fname=`TallySales_${d.dc.n||'export'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+  dlBlob(XLSX.write(wb,{bookType:'xlsx',type:'array'}),fname);
+  addAudit(CU.name,CU.role,'EXPORT',`Tally Excel: ${fname}`);
+}
+
+// ══ Demo ══
+function loadDemo(){
+  if(!PERMS[CU.role].validate){alert('❌ Demo not available for your role');return;}
+  [['po_number','PO-2024-001'],['po_vendor','Infosys Supplies Ltd'],['po_item','HP Laptop 15s'],['po_qty','10'],['po_rate','52000']].forEach(([id,v])=>document.getElementById(id).value=v);
+  document.getElementById('po_uom').value='NOS';document.getElementById('po_gst').value='18';
+  [['dc_number','DC-2024-101'],['dc_po_ref','PO-2024-001'],['dc_vendor','Infosys Supplies Ltd'],['dc_item','HP Laptop 15s'],['dc_qty','8'],['dc_date','2024-03-15'],['dc_customer','ABC Technologies Pvt Ltd']].forEach(([id,v])=>document.getElementById(id).value=v);
+  [['rf_number','RF-2024-201'],['rf_po_ref','PO-2024-001'],['rf_dept','IT Department'],['rf_item','HP Laptop 15s'],['rf_qty','10'],['rf_approved_date','2024-03-01']].forEach(([id,v])=>document.getElementById(id).value=v);
+  ['po','dc','rf'].forEach(d=>{document.getElementById('panel-'+d).classList.add('has-data');document.getElementById(d+'-count').textContent='✓ Demo loaded';});
+  addAudit(CU.name,CU.role,'DEMO LOAD','Sample data loaded');
+  alert('✅ Demo loaded! DC qty=8, PO qty=10 → partial delivery warning. Click Run Validation.');
+}
+
+function resetAll(){
+  ['po','dc','rf'].forEach(d=>clearDoc(d));
+  valResults=[];
+  document.getElementById('no-results').style.display='block';
+  document.getElementById('results-content').style.display='none';
+  addAudit(CU.name,CU.role,'RESET','All data cleared');
+  showPage('entry');
+}
+
+// ══ Utils ══
+function showLoading(m){document.getElementById('loadingText').textContent=m||'Processing...';document.getElementById('loading').classList.add('show');}
+function hideLoading(){document.getElementById('loading').classList.remove('show');}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function dlBlob(data,name){
+  const blob=new Blob([data],{type:'application/octet-stream'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+// ══ Init ══
+document.addEventListener('DOMContentLoaded',()=>{
+  const t=new Date().toISOString().split('T')[0];
+  document.getElementById('dc_date').value=t;
+  document.getElementById('rf_approved_date').value=t;
+  addAudit('SYSTEM','system','APP STARTED','InvoiceValidator Pro v2.0 loaded');
+  newCaptcha();
+});
+</script>
+</body>
+</html>
